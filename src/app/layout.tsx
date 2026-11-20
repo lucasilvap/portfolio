@@ -3,8 +3,16 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PROFILE } from "@/data/resume";
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: `${PROFILE.name} | ${PROFILE.role}`,
   description:
     "Portfólio técnico de Lucas Silva — Data Engineer & Analytics Engineer especialista em Python, SQL, dbt Core, Apache Airflow, PostgreSQL, SQL Server, MongoDB, Docker e Power BI.",
