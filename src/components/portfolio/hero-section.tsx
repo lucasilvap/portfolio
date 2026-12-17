@@ -7,7 +7,10 @@ import { PROFILE } from "@/data/resume";
 
 export function HeroSection() {
   return (
-    <section id="hero" className="relative mx-auto max-w-6xl pt-16 pb-12 text-left scroll-mt-20">
+    <section
+      id="hero"
+      className="relative mx-auto max-w-6xl pt-28 sm:pt-32 pb-12 text-left scroll-mt-24"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
         {/* Coluna da Esquerda (7 colunas): Apresentação Humana & Ações */}
         <div className="lg:col-span-7 flex flex-col items-start">
