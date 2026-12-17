@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ChevronDown, Calendar, Building2, MapPin } from "lucide-react";
 import { EXPERIENCES } from "@/data/resume";
 
 export function ExperienceTimeline() {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const prefersReduced = useReducedMotion();
 
   // Scroll beam & tracer bead physics
@@ -19,16 +20,54 @@ export function ExperienceTimeline() {
   const beamHeight = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   const beadTop = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
 
-  // Ativa automaticamente o cartão mais próximo conforme a esfera desliza
   useEffect(() => {
-    return scrollYProgress.on("change", (progress) => {
-      const nextIndex = Math.min(
-        EXPERIENCES.length - 1,
-        Math.max(0, Math.floor(progress * EXPERIENCES.length))
-      );
-      setExpandedIndex(nextIndex);
-    });
-  }, [scrollYProgress]);
+    if (typeof window === "undefined") return;
+
+    let frame = 0;
+    const updateClosestExperience = () => {
+      frame = 0;
+      const container = containerRef.current;
+      if (!container) return;
+
+      const containerRect = container.getBoundingClientRect();
+      if (
+        containerRect.bottom < window.innerHeight * 0.2 ||
+        containerRect.top > window.innerHeight * 0.8
+      ) {
+        return;
+      }
+
+      const viewportAnchor = window.innerHeight * 0.5;
+      let closestIndex = 0;
+      let closestDistance = Number.POSITIVE_INFINITY;
+
+      itemRefs.current.forEach((item, index) => {
+        if (!item) return;
+        const rect = item.getBoundingClientRect();
+        const distance = Math.abs(rect.top + rect.height * 0.5 - viewportAnchor);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      });
+
+      setExpandedIndex((current) => (current === closestIndex ? current : closestIndex));
+    };
+
+    const requestUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateClosestExperience);
+    };
+
+    updateClosestExperience();
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+
+    return () => {
+      window.removeEventListener("scroll", requestUpdate);
+      window.removeEventListener("resize", requestUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const toggle = (idx: number) => {
     setExpandedIndex(expandedIndex === idx ? null : idx);
@@ -71,7 +110,7 @@ export function ExperienceTimeline() {
           </motion.div>
         )}
 
-        <div className="space-y-10">
+        <div className="space-y-8 md:space-y-10">
           {EXPERIENCES.map((exp, idx) => {
             const isExpanded = expandedIndex === idx;
             const isEven = idx % 2 === 0;
@@ -81,6 +120,9 @@ export function ExperienceTimeline() {
             return (
               <div
                 key={idx}
+                ref={(element) => {
+                  itemRefs.current[idx] = element;
+                }}
                 className="relative flex flex-col md:flex-row items-center justify-between"
               >
                 {/* Nó de ancoragem concêntrico sobre a linha */}
@@ -180,20 +222,24 @@ export function ExperienceTimeline() {
                       </p>
                     </button>
 
-                    {/* Expansão com Animação Física de Altura e Região Semântica ARIA */}
-                    <AnimatePresence initial={false}>
-                      {isExpanded && (
-                        <motion.div
-                          id={contentId}
-                          role="region"
-                          aria-labelledby={headerId}
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                          className="overflow-hidden"
+                    <div
+                      id={contentId}
+                      role="region"
+                      aria-labelledby={headerId}
+                      className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out ${
+                        isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div
+                          aria-hidden={!isExpanded}
+                          className={`border-t transition-colors duration-300 ${
+                            isExpanded
+                              ? "mt-4 border-zinc-100 dark:border-white/[0.06]"
+                              : "border-transparent"
+                          }`}
                         >
-                          <ul className="mt-4 space-y-1.5 border-t border-zinc-100 dark:border-white/[0.06] pt-3 text-xs text-zinc-600 dark:text-zinc-400">
+                          <ul className="pt-3 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
                             {exp.details.map((detail, dIdx) => (
                               <li key={dIdx} className="flex items-start gap-2">
                                 <span className="text-emerald-500 font-bold">›</span>
@@ -212,9 +258,9 @@ export function ExperienceTimeline() {
                               </span>
                             ))}
                           </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </motion.div>
               </div>
